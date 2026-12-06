@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { FONT_FAMILIES, LINE_HEIGHT, BOX_TYPES } from './styles.js';
+import { FONT_FAMILIES, LINE_HEIGHT, BOX_TYPES, hasItalic } from './styles.js';
 import { uid } from '../../lib/files.js';
 
 const MAX_CANVAS_SIDE = 4096;
@@ -143,7 +143,7 @@ function AnnotationView({ ann, ctx, draft = false }) {
           fontSize: ann.fontSize,
           lineHeight: LINE_HEIGHT,
           fontWeight: ann.bold ? 700 : 400,
-          fontStyle: ann.italic ? 'italic' : 'normal',
+          fontStyle: ann.italic && hasItalic(ann.fontFamily) ? 'italic' : 'normal',
           color: ann.color,
         }}
         onPointerDown={

@@ -7,7 +7,7 @@ computador de quem usa (pdf.js + pdf-lib): nenhum arquivo é enviado a servidore
 
 | Grupo | Ferramenta | O que faz |
 | --- | --- | --- |
-| Editar e assinar | Editar PDF | Texto, imagens, desenho livre, retângulo, elipse, linha, marca-texto e corretivo, com desfazer/refazer e zoom |
+| Editar e assinar | Editar PDF | Texto (14 fontes), imagens, desenho livre, retângulo, elipse, linha, marca-texto e corretivo, com desfazer/refazer e zoom |
 | | Assinar PDF | Assinatura desenhada, digitada ou enviada como imagem (com remoção de fundo); assinaturas ficam salvas no navegador |
 | | Preencher formulário | Preenche campos de texto, caixas de seleção, listas e opções, com pré-visualização; opção de tornar os campos fixos |
 | Organizar | Organizar páginas | Reordenar (arrastar), girar, duplicar, excluir e inserir páginas em branco, juntando vários PDFs |
@@ -59,6 +59,9 @@ src/
 - O editor adiciona conteúdo por cima do PDF; não altera o texto que já existe no arquivo.
 - O corretivo apenas cobre visualmente: o conteúdo original continua no arquivo por baixo.
   Campos de formulário ficam sempre por cima do conteúdo da página e não são cobertos.
-- Textos usam as fontes padrão do PDF (Helvetica, Times, Courier): acentos do português
-  funcionam, mas emojis e alfabetos não latinos viram "?".
+- Fontes: as 3 padrão do PDF (Helvetica, Times, Courier) e 11 incorporadas ao arquivo
+  (Roboto, Open Sans, Lato, Montserrat, Poppins, Merriweather, Playfair Display, Lora,
+  Roboto Mono, Dancing Script, Caveat; pacotes `@fontsource`, licença SIL OFL). Só o
+  alfabeto latino está incluído: acentos do português funcionam, mas emojis e outros
+  alfabetos viram "?". Dancing Script e Caveat não têm itálico.
 - Formulários no formato XFA não são suportados.

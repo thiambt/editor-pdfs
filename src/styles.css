@@ -1052,6 +1052,21 @@ svg.ann .hit {
   width: 80px;
 }
 
+.font-sample {
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .props-actions {
   margin-top: 4px;
 }

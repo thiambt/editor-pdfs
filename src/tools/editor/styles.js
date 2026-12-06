@@ -1,8 +1,10 @@
 import { StandardFonts } from '@cantoo/pdf-lib';
+import { CUSTOM_FONTS } from './fontFiles.js';
 
-export const FONT_FAMILIES = {
+const STANDARD_FONTS = {
   Helvetica: {
-    label: 'Helvetica (sem serifa)',
+    label: 'Helvetica',
+    group: 'Padrão do PDF',
     css: 'Helvetica, Arial, sans-serif',
     baseline: 0.947,
     pdf: {
@@ -13,7 +15,8 @@ export const FONT_FAMILIES = {
     },
   },
   Times: {
-    label: 'Times (com serifa)',
+    label: 'Times',
+    group: 'Padrão do PDF',
     css: '"Times New Roman", Times, serif',
     baseline: 0.938,
     pdf: {
@@ -24,7 +27,8 @@ export const FONT_FAMILIES = {
     },
   },
   Courier: {
-    label: 'Courier (monoespaçada)',
+    label: 'Courier',
+    group: 'Padrão do PDF',
     css: '"Courier New", Courier, monospace',
     baseline: 0.866,
     pdf: {
@@ -36,12 +40,59 @@ export const FONT_FAMILIES = {
   },
 };
 
+/** Todas as fontes do editor: padrão do PDF primeiro, depois as incorporadas. */
+export const FONT_FAMILIES = { ...STANDARD_FONTS, ...CUSTOM_FONTS };
+
+export const FONT_GROUPS = ['Padrão do PDF', 'Sem serifa', 'Com serifa', 'Manuscrita', 'Monoespaçada'];
+
 export const LINE_HEIGHT = 1.2;
 
-export function pdfFontName(ann) {
-  const fam = FONT_FAMILIES[ann.fontFamily] || FONT_FAMILIES.Helvetica;
-  const key = ann.bold && ann.italic ? 'boldItalic' : ann.bold ? 'bold' : ann.italic ? 'italic' : 'regular';
-  return fam.pdf[key];
+export function familyOf(ann) {
+  return FONT_FAMILIES[ann.fontFamily] || FONT_FAMILIES.Helvetica;
+}
+
+export function hasItalic(familyKey) {
+  const fam = FONT_FAMILIES[familyKey];
+  return Boolean(fam && (fam.pdf || fam.files.italic));
+}
+
+/** Variante (regular, bold, italic, boldItalic), ignorando itálico onde a fonte não tem. */
+export function variantOf(ann) {
+  const italic = ann.italic && hasItalic(ann.fontFamily);
+  return ann.bold && italic ? 'boldItalic' : ann.bold ? 'bold' : italic ? 'italic' : 'regular';
+}
+
+/** Descrição da fonte para CSS e para o canvas: "italic 700 100px Roboto". */
+export function cssFont(ann, size = ann.fontSize) {
+  const italic = ann.italic && hasItalic(ann.fontFamily);
+  return `${italic ? 'italic ' : ''}${ann.bold ? 700 : 400} ${size}px ${familyOf(ann).css}`;
+}
+
+const baselineCache = new Map();
+
+/**
+ * Mede no navegador a posição da linha de base (fração do tamanho da fonte)
+ * dentro de uma linha com line-height 1.2, exatamente como o editor desenha.
+ */
+export async function measureBaseline(ann) {
+  const spec = cssFont(ann, 100);
+  if (baselineCache.has(spec)) return baselineCache.get(spec);
+  try {
+    await document.fonts.load(spec, 'Ação');
+  } catch {
+    /* usa a fonte de reserva */
+  }
+  const box = document.createElement('div');
+  box.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;font:${spec};line-height:${LINE_HEIGHT}`;
+  const marker = document.createElement('span');
+  marker.style.cssText = 'display:inline-block;width:1px;height:0;vertical-align:baseline';
+  box.append('Ação', marker);
+  document.body.appendChild(box);
+  const ratio = (marker.getBoundingClientRect().bottom - box.getBoundingClientRect().top) / 100;
+  box.remove();
+  const value = ratio > 0.3 && ratio < 1.3 ? ratio : familyOf(ann).baseline || 0.94;
+  baselineCache.set(spec, value);
+  return value;
 }
 
 export const DEFAULT_STYLES = {

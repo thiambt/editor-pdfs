@@ -6,11 +6,12 @@ import { readAsDataUrl, loadImage } from '../../lib/files.js';
 
 const STORAGE_KEY = 'editorpdf.assinaturas';
 const INK = ['#000000', '#1c3f94', '#c92a2a'];
+// Dancing Script e Caveat vêm com o site; as outras dependem do sistema.
 const SCRIPT_FONTS = [
-  { label: 'Cursiva 1', css: '"Segoe Script", "Brush Script MT", cursive' },
-  { label: 'Cursiva 2', css: '"Lucida Handwriting", "Brush Script MT", cursive' },
-  { label: 'Cursiva 3', css: '"Brush Script MT", "Segoe Script", cursive' },
-  { label: 'Formal', css: '"Palatino Linotype", "Book Antiqua", Georgia, serif' },
+  { label: 'Dancing Script', css: '"Dancing Script", cursive' },
+  { label: 'Caveat', css: '"Caveat", cursive' },
+  { label: 'Cursiva do sistema', css: '"Segoe Script", "Brush Script MT", "Dancing Script", cursive' },
+  { label: 'Formal', css: '"Playfair Display", "Palatino Linotype", Georgia, serif' },
 ];
 
 export function loadSavedSignatures() {
@@ -144,8 +145,13 @@ export default function SignatureModal({ onClose, onSelect }) {
       finish(trimCanvas(padRef.current));
     } else if (tab === 'digitar') {
       if (!typed.trim()) return setError('Digite seu nome.');
-      const c = document.createElement('canvas');
       const size = 96;
+      try {
+        await document.fonts.load(`${size}px ${SCRIPT_FONTS[font].css}`, typed);
+      } catch {
+        /* usa a fonte de reserva */
+      }
+      const c = document.createElement('canvas');
       const ctx = c.getContext('2d');
       ctx.font = `${size}px ${SCRIPT_FONTS[font].css}`;
       const w = Math.ceil(ctx.measureText(typed).width) + 40;

@@ -1,5 +1,5 @@
 import { Copy, Trash, Bold, Italic } from 'lucide-react';
-import { FONT_FAMILIES, TYPE_LABELS, FEMININE_TYPES } from './styles.js';
+import { FONT_FAMILIES, FONT_GROUPS, TYPE_LABELS, FEMININE_TYPES, hasItalic, cssFont } from './styles.js';
 
 const SWATCHES = {
   default: ['#000000', '#495057', '#e03131', '#1c7ed6', '#2f9e44', '#f08c00', '#7048e8', '#ffffff'],
@@ -75,11 +75,29 @@ export default function PropertiesPanel({ type, values, selected, onChange, onDe
         <>
           <div className="field">
             <label>Fonte</label>
-            <select className="input" value={values.fontFamily} onChange={(e) => onChange({ fontFamily: e.target.value })}>
-              {Object.entries(FONT_FAMILIES).map(([k, f]) => (
-                <option key={k} value={k}>{f.label}</option>
+            <select
+              className="input"
+              value={values.fontFamily}
+              onChange={(e) => {
+                const fontFamily = e.target.value;
+                onChange(hasItalic(fontFamily) ? { fontFamily } : { fontFamily, italic: false });
+              }}
+            >
+              {FONT_GROUPS.map((group) => (
+                <optgroup key={group} label={group}>
+                  {Object.entries(FONT_FAMILIES)
+                    .filter(([, f]) => f.group === group)
+                    .map(([k, f]) => (
+                      <option key={k} value={k} style={{ fontFamily: f.css }}>
+                        {f.label}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </select>
+            <div className="font-sample" style={{ font: cssFont({ ...values, fontSize: 22 }) }}>
+              Ação, Conceição
+            </div>
           </div>
           <div className="field">
             <label>Tamanho</label>
@@ -98,13 +116,23 @@ export default function PropertiesPanel({ type, values, selected, onChange, onDe
               <button className={`icon-btn toggle${values.bold ? ' active' : ''}`} onClick={() => onChange({ bold: !values.bold })} title="Negrito" aria-label="Negrito">
                 <Bold size={16} />
               </button>
-              <button className={`icon-btn toggle${values.italic ? ' active' : ''}`} onClick={() => onChange({ italic: !values.italic })} title="Itálico" aria-label="Itálico">
+              <button
+                className={`icon-btn toggle${values.italic ? ' active' : ''}`}
+                onClick={() => onChange({ italic: !values.italic })}
+                disabled={!hasItalic(values.fontFamily)}
+                title={hasItalic(values.fontFamily) ? 'Itálico' : 'Esta fonte não tem itálico'}
+                aria-label="Itálico"
+              >
                 <Italic size={16} />
               </button>
             </div>
           </div>
           <ColorField label="Cor" value={values.color} onChange={set('color')} />
-          <p className="muted small">Fontes padrão do PDF aceitam acentos do português. Emojis e caracteres especiais viram “?”.</p>
+          <p className="muted small">
+            {FONT_FAMILIES[values.fontFamily]?.pdf
+              ? 'Fontes padrão do PDF deixam o arquivo menor. Acentos do português funcionam; emojis e outros alfabetos viram “?”.'
+              : 'Esta fonte é incorporada ao PDF (só as letras usadas), então aparece igual em qualquer computador. Acentos do português funcionam; emojis e outros alfabetos viram “?”.'}
+          </p>
         </>
       )}
 

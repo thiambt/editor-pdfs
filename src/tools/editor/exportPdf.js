@@ -1,7 +1,7 @@
 import { degrees, BlendMode, LineCapStyle } from '@cantoo/pdf-lib';
 import { loadPdfLib, savePdf } from '../../lib/pdfdoc.js';
 import { hexToRgb } from '../../lib/color.js';
-import { FONT_FAMILIES, LINE_HEIGHT, pdfFontName } from './styles.js';
+import { LINE_HEIGHT, familyOf, variantOf, measureBaseline } from './styles.js';
 
 /**
  * Grava as anotações do editor no PDF original.
@@ -14,9 +14,29 @@ export async function exportAnnotatedPdf({ bytes, password, annotations, viewpor
   const fonts = new Map();
   const images = new Map();
 
-  const getFont = async (name) => {
-    if (!fonts.has(name)) fonts.set(name, await doc.embedFont(name));
-    return fonts.get(name);
+  let fontkitReady = false;
+  const getFont = async (ann) => {
+    const fam = familyOf(ann);
+    const variant = variantOf(ann);
+    const key = `${ann.fontFamily}:${variant}`;
+    if (!fonts.has(key)) {
+      if (fam.pdf) {
+        fonts.set(key, await doc.embedFont(fam.pdf[variant]));
+      } else {
+        if (!fontkitReady) {
+          // O fontkit é grande: só é carregado quando uma fonte extra é usada.
+          const mod = await import('@cantoo/fontkit');
+          const fontkit = mod.default?.create ? mod.default : mod;
+          doc.registerFontkit(fontkit);
+          fontkitReady = true;
+        }
+        const res = await fetch(fam.files[variant]);
+        if (!res.ok) throw new Error(`Não foi possível carregar a fonte ${fam.label}.`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        fonts.set(key, await doc.embedFont(bytes, { subset: true }));
+      }
+    }
+    return fonts.get(key);
   };
   const getImage = async (ann) => {
     const key = ann.src;
@@ -38,17 +58,17 @@ export async function exportAnnotatedPdf({ bytes, password, annotations, viewpor
 
     switch (ann.type) {
       case 'text': {
-        const font = await getFont(pdfFontName(ann));
+        const font = await getFont(ann);
         const charset = new Set(font.getCharacterSet());
-        const fam = FONT_FAMILIES[ann.fontFamily] || FONT_FAMILIES.Helvetica;
+        const baseline = await measureBaseline(ann);
         const lines = (ann.text || '').split('\n');
         lines.forEach((raw, i) => {
           const line = Array.from(raw)
             .map((ch) => (charset.has(ch.codePointAt(0)) ? ch : '?'))
             .join('');
           if (!line.trim()) return;
-          // fam.baseline já inclui o meio-entrelinha de line-height 1.2 no CSS.
-          const base = pt(ann.x, ann.y + (i * LINE_HEIGHT + fam.baseline) * ann.fontSize);
+          // baseline já inclui o meio-entrelinha de line-height 1.2 no CSS.
+          const base = pt(ann.x, ann.y + (i * LINE_HEIGHT + baseline) * ann.fontSize);
           page.drawText(line, { ...base, size: ann.fontSize, font, color: hexToRgb(ann.color), rotate: rot });
         });
         break;
