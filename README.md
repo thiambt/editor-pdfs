@@ -33,6 +33,12 @@ Abra http://localhost:5173.
 
 ## Publicar
 
+O site está no ar em **https://thiambt.github.io/editor-pdfs/**. Cada `git push`
+na branch `main` gera e publica uma nova versão automaticamente
+(`.github/workflows/deploy.yml`); o andamento aparece na aba Actions do repositório.
+
+Para gerar a versão estática manualmente:
+
 ```powershell
 npm run build
 ```
